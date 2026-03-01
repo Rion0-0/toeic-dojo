@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>TOEIC 800+ 文法・語法 道場</title>
+  <style>
+    body { font-family: -apple-system, system-ui, Segoe UI, Roboto, "Hiragino Sans", "Noto Sans JP", sans-serif; margin: 0; background:#0b0d12; color:#f2f4f8; }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 16px; }
+    .card { background:#121826; border:1px solid #243046; border-radius:16px; padding:16px; box-shadow: 0 8px 30px rgba(0,0,0,.25); }
+    h1 { font-size:18px; margin: 0 0 8px; }
+    .row { display:flex; gap:10px; flex-wrap:wrap; align-items:center; }
+    .pill { background:#1a2436; border:1px solid #2a3a57; padding:7px 10px; border-radius:999px; font-size:13px; color:#cfe1ff; }
+    .q { font-size:20px; line-height: 1.55; margin: 12px 0 10px; }
+    .sub { font-size:13px; color:#a8b3c8; margin: 0 0 10px; line-height:1.45; }
+    .opts { display:grid; gap:10px; }
+    button.opt {
+      width:100%; text-align:left; padding:12px 12px; border-radius:14px;
+      border:1px solid #2a3a57; background:#0f1522; color:#f2f4f8; font-size:16px;
+    }
+    button.opt:hover { border-color:#5b8cff; }
+    button.opt.correct { border-color:#20c997; background:rgba(32,201,151,.12); }
+    button.opt.wrong { border-color:#ff6b6b; background:rgba(255,107,107,.10); }
+    .hint { margin-top:12px; padding:12px; border-radius:14px; background:#0f1522; border:1px dashed #2a3a57; color:#c9d4ea; display:none; }
+    .controls { margin-top:12px; display:flex; gap:10px; flex-wrap:wrap; }
+    .btn { padding:10px 12px; border-radius:12px; border:1px solid #2a3a57; background:#1a2436; color:#f2f4f8; font-size:14px; }
+    .btn:hover { border-color:#5b8cff; }
+    select, input[type="number"] {
+      padding:9px 10px; border-radius:12px; border:1px solid #2a3a57; background:#0f1522; color:#f2f4f8; font-size:14px;
+    }
+    textarea{
+      width:100%; min-height:120px; margin-top:10px; border-radius:12px; border:1px solid #2a3a57;
+      background:#0f1522; color:#f2f4f8; padding:10px; font-size:13px; line-height:1.5;
+    }
+    details { margin-top: 12px; }
+    summary { cursor:pointer; color:#cfe1ff; }
+    .kbd { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; background:#1a2436; border:1px solid #2a3a57; padding:2px 6px; border-radius:8px; }
+  </style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;">
+      <h1>TOEIC 800+ 文法・語法 道場（Part5特化）</h1>
+      <div class="row">
+        <span class="pill">正解: <b id="ok">0</b></span>
+        <span class="pill">不正解: <b id="ng">0</b></span>
+        <span class="pill">連続: <b id="streak">0</b></span>
+        <span class="pill">残り秒: <b id="tleft">-</b></span>
+      </div>
+    </div>
+
+    <p class="sub">
+      800の壁＝「どっちも正しそう」を潰す💥　
+      フィルタで弱点タイプだけ回せるよ。ショトカ：<span class="kbd">1</span>〜<span class="kbd">4</span>回答 /
+      <span class="kbd">Enter</span> or <span class="kbd">N</span>次へ / <span class="kbd">H</span>解説 / <span class="kbd">M</span>ミス周回
+    </p>
+
+    <div class="row" style="margin-bottom:10px;">
+      <span class="pill">レベル</span>
+      <select id="level">
+        <option value="800">800</option>
+        <option value="850">850</option>
+        <option value="all" selected>全部</option>
+      </select>
+
+      <span class="pill">タイプ</span>
+      <select id="topic">
+        <option value="all" selected>全部</option>
+        <option value="connectors">接続詞/前置詞/論理</option>
+        <option value="forms">動詞形/時制/態</option>
+        <option value="pos">品詞/語彙</option>
+        <option value="structure">構文/関係詞/分詞</option>
+        <option value="agreement">一致/代名詞/数量</option>
+      </select>
+
+      <span class="pill">制限時間(秒)</span>
+      <input id="sec" type="number" min="5" max="60" value="20" />
+      <button class="btn" id="btnApply">適用</button>
+    </div>
+
+    <div class="q" id="question">読み込み中…</div>
+    <div class="opts" id="options"></div>
+    <div class="hint" id="explain"></div>
+
+    <div class="controls">
+      <button class="btn" id="btnNext">次へ（N / Enter）</button>
+      <button class="btn" id="btnExplain">解説（H）</button>
+      <button class="btn" id="btnMiss">ミスだけ周回（M）: <span id="missMode">OFF</span></button>
+      <button class="btn" id="btnReset">スコアリセット</button>
+    </div>
+
+    <details>
+      <summary>＋ 自分で問題を追加（JSON貼るだけ）</summary>
+      <p class="sub">
+        形式：<code>{"q":"文","choices":["A","B","C","D"],"a":1,"exp":"解説","level":800,"topic":"pos"}</code><br>
+        配列で貼って「読み込み」→追加されるよ。
+      </p>
+      <textarea id="importBox">[
+  {"q":"The shipment will arrive tomorrow, ______ there are no delays at the port.","choices":["because","although","unless","so that"],"a":2,"exp":"unless＝『〜でない限り』。条件で到着が左右される文。","level":800,"topic":"connectors"}
+]</textarea>
+      <div class="row">
+        <button class="btn" id="btnImport">読み込み</button>
+        <button class="btn" id="btnExport">今の問題をエクスポート</button>
+      </div>
+      <textarea id="exportBox" placeholder="ここにエクスポート結果が出るよ（コピー用）"></textarea>
+    </details>
+  </div>
+</div>
+
+<script>
+/* =====================
+   りのたん用：800〜850帯の「性格悪い」問題プール
+   topic:
+   - connectors: 接続詞/前置詞/論理（because/although/unless/so that, despite, due to, etc）
+   - forms: 動詞形/時制/態（完了/受動/不定詞/動名詞/分詞）
+   - pos: 品詞/語彙（名詞/形容詞/副詞、語彙選択）
+   - structure: 構文/関係詞/分詞構文/挿入句
+   - agreement: 一致/代名詞/数量（each, number of, either, neither）
+===================== */
+
+const BASE_QUESTIONS = [
+  // --- connectors ---
+  {q:"The report must be submitted by Friday, ______ all revisions are completed.",choices:["because","although","unless","so that"],a:3,exp:"so that＝目的（〜するために）。『金曜までに提出する＝修正が完了するように』が自然。",level:800,topic:"connectors"},
+  {q:"The conference will proceed as scheduled, ______ the weather worsens.",choices:["even if","because","unless","so that"],a:0,exp:"even if＝『たとえ〜でも』。悪天候でも実施、の逆風耐性。",level:800,topic:"connectors"},
+  {q:"Sales increased sharply, ______ a strong online marketing campaign.",choices:["due to","despite","unless","whereas"],a:0,exp:"due to＝原因（名詞句）。campaign が原因。",level:800,topic:"connectors"},
+  {q:"The office remained open ______ the power outage in the neighborhood.",choices:["despite","because","so that","unless"],a:0,exp:"despite＝『〜にもかかわらず』。名詞句 power outage と相性◎。",level:800,topic:"connectors"},
+  {q:"Please submit the form by noon; ______, your application may not be processed today.",choices:["otherwise","therefore","moreover","instead"],a:0,exp:"otherwise＝『さもないと』。セミコロン後の警告で頻出。",level:850,topic:"connectors"},
+  {q:"The manager approved the proposal, ______ some minor concerns.",choices:["despite","unless","because of","whereas"],a:0,exp:"despite + 名詞句。『懸念はあるが承認』。",level:850,topic:"connectors"},
+  {q:"The team worked overtime, ______ meet the deadline.",choices:["in order to","so that","because","despite"],a:0,exp:"in order to + 動詞原形＝目的。so that は S+V が必要。",level:800,topic:"connectors"},
+  {q:"The policy will take effect next month, ______ employees have been notified in advance.",choices:["and","but","so that","whereas"],a:0,exp:"ここは単純追加情報。so that は目的にズレる。",level:850,topic:"connectors"},
+
+  // --- forms (verb forms / tense / voice) ---
+  {q:"All employees must have their ID badges ______ at all times.",choices:["wear","wore","worn","wearing"],a:2,exp:"have + 目的語 + 過去分詞（使役・受動系）：have something done。",level:850,topic:"forms"},
+  {q:"The documents need ______ by the legal department before release.",choices:["review","reviewed","reviewing","to reviewing"],a:1,exp:"need + 過去分詞＝受動の意味（need reviewed）。to be reviewed も可だが選択肢にない。",level:850,topic:"forms"},
+  {q:"The new software is expected ______ productivity across departments.",choices:["increase","to increase","increasing","to increasing"],a:1,exp:"be expected to + V（原形）。",level:800,topic:"forms"},
+  {q:"We regret ______ you that your order has been delayed.",choices:["inform","to inform","informing","to informing"],a:1,exp:"regret to inform（これから伝える）。regret + -ing は『〜したことを後悔』。",level:850,topic:"forms"},
+  {q:"The CEO denied ______ any involvement in the matter.",choices:["have","to have","having","to having"],a:2,exp:"deny + -ing が鉄板。",level:800,topic:"forms"},
+  {q:"By the time the meeting starts, the technicians ______ the equipment.",choices:["will install","have installed","installed","are installing"],a:1,exp:"By the time + 現在 → 未来完了寄り（ここは現在完了で『開始までに完了』）。",level:850,topic:"forms"},
+  {q:"The product was shipped yesterday and ______ to arrive within three days.",choices:["expects","expected","is expected","expecting"],a:2,exp:"and で並列：was shipped / is expected（受動）。",level:800,topic:"forms"},
+
+  // --- pos (parts of speech / vocab nuance) ---
+  {q:"The company is known for its ______ commitment to customer service.",choices:["constant","constantly","constancy","constituent"],a:0,exp:"名詞 commitment を修飾 → 形容詞 constant。",level:800,topic:"pos"},
+  {q:"Please respond ______ to the client’s request.",choices:["prompt","promptly","promptness","prompts"],a:1,exp:"動詞 respond を修飾 → 副詞 promptly。",level:800,topic:"pos"},
+  {q:"The proposal was rejected due to its lack of ______.",choices:["feasible","feasibly","feasibility","feasibilities"],a:2,exp:"lack of + 名詞。feasibility（実現可能性）。",level:850,topic:"pos"},
+  {q:"The instructions are ______ clear for new employees to follow.",choices:["sufficient","sufficiently","sufficiency","sufficed"],a:1,exp:"形容詞 clear を修飾 → 副詞 sufficiently。",level:850,topic:"pos"},
+  {q:"The director spoke ______ about the benefits of the merger.",choices:["high","highly","height","higher"],a:1,exp:"speak highly of（高く評価する）で頻出コロケ。",level:850,topic:"pos"},
+  {q:"The committee reached a ______ decision after hours of discussion.",choices:["unite","united","unity","uniting"],a:1,exp:"decision を修飾＝形容詞 united（一致した）。",level:850,topic:"pos"},
+
+  // --- structure (relative clauses / participles / inversion) ---
+  {q:"The new system will significantly improve efficiency, ______ reducing operating costs.",choices:["while","thereby","whereas","despite"],a:1,exp:"thereby + V-ing＝『それによって〜する』。因果のまとめ表現。",level:800,topic:"structure"},
+  {q:"Customers ______ orders exceed ¥10,000 will receive free shipping.",choices:["which","whose","who","that"],a:3,exp:"先行詞 customers（人）だけど TOEICは that が万能で最頻。",level:850,topic:"structure"},
+  {q:"The candidate, ______ experience in project management is extensive, was hired immediately.",choices:["who","whose","which","that"],a:1,exp:"whose + 名詞＝『〜の』。experience の所有。",level:850,topic:"structure"},
+  {q:"The brochure contains details about the service, ______ can be accessed online as well.",choices:["it","which","what","that"],a:1,exp:", which は非制限用法で『そしてそれは』。",level:850,topic:"structure"},
+  {q:"Only after the contract was signed ______ the work begin.",choices:["did","was","has","had"],a:0,exp:"Only + 副詞句の前置 → 倒置（did + 主語 + 動詞原形）。",level:850,topic:"structure"},
+  {q:"Having ______ the presentation, she answered questions from the audience.",choices:["finish","finished","finishing","to finish"],a:1,exp:"Having + 過去分詞＝完了分詞（〜し終えて）。",level:850,topic:"structure"},
+
+  // --- agreement (agreement / pronouns / quantifiers) ---
+  {q:"Each of the applicants ______ required to submit a portfolio.",choices:["are","is","were","have"],a:1,exp:"Each of + 複数名詞 → 単数扱い is。",level:800,topic:"agreement"},
+  {q:"A number of employees ______ requested flexible working hours.",choices:["has","is","have","was"],a:2,exp:"a number of + 複数名詞 → 複数扱い have。the number of は単数。",level:850,topic:"agreement"},
+  {q:"Neither the manager nor the assistants ______ available at the moment.",choices:["is","are","was","has"],a:1,exp:"neither A nor B：動詞は近い主語（assistants＝複数）に一致→ are。",level:850,topic:"agreement"},
+  {q:"The company revised its policy to ensure that ______ employees receive equal benefits.",choices:["all","every","each","either"],a:0,exp:"employees が複数なので all が自然。every/each は単数名詞寄り。",level:800,topic:"agreement"},
+  {q:"If a customer has questions, please direct ______ to the support desk.",choices:["them","it","him","this"],a:0,exp:"customer は性別不明の一般 → them（単数they）が実務英語で自然。",level:850,topic:"agreement"},
+];
+
+// 簡易：追加で「引っかけテンプレ生成」少しだけ（無限じゃないけど数は増える）
+function generatedQuestions(){
+  const out = [];
+  const patterns = [
+    // so that vs to vs for
+    {q:"The training session was scheduled early ______ employees could attend before work.", choices:["so that","in order to","because","despite"], a:0, exp:"so that + S+V（目的）。to は後ろ動詞原形、構造違いに注意。", level:800, topic:"connectors"},
+    {q:"The memo was distributed to all staff ______ clarify the new procedure.", choices:["to","so that","unless","despite"], a:0, exp:"to + 動詞原形＝目的。so that は S+V が必要。", level:800, topic:"connectors"},
+    // parallel / structure
+    {q:"The candidate is experienced in managing budgets and ______ with international clients.", choices:["negotiating","negotiate","negotiated","negotiation"], a:0, exp:"in + V-ing と並列：managing / negotiating。", level:850, topic:"structure"},
+    // noun vs adj vs adv
+    {q:"The schedule was changed ______, causing confusion among attendees.", choices:["sudden","suddenly","suddenness","suddenest"], a:1, exp:"changed（動詞）を修飾→副詞 suddenly。", level:800, topic:"pos"},
+    // agreement: the number of
+    {q:"The number of participants ______ increased compared with last year.", choices:["have","has","are","were"], a:1, exp:"the number of + 複数名詞 → 単数扱い has。", level:850, topic:"agreement"},
+  ];
+  return out.concat(patterns);
+}
+
+const LS = {
+  ok:"toeicA_ok", ng:"toeicA_ng", streak:"toeicA_streak",
+  misses:"toeicA_misses", missMode:"toeicA_missmode",
+  custom:"toeicA_custom", settings:"toeicA_settings"
+};
+
+let state = {
+  ok: Number(localStorage.getItem(LS.ok) || 0),
+  ng: Number(localStorage.getItem(LS.ng) || 0),
+  streak: Number(localStorage.getItem(LS.streak) || 0),
+  misses: JSON.parse(localStorage.getItem(LS.misses) || "[]"),
+  missMode: (localStorage.getItem(LS.missMode) || "0") === "1",
+  custom: JSON.parse(localStorage.getItem(LS.custom) || "[]"),
+  settings: JSON.parse(localStorage.getItem(LS.settings) || '{"level":"all","topic":"all","sec":20}'),
+  pool: [],
+  currentId: null,
+  answered:false,
+  timer: null,
+  tleft: null
+};
+
+const elQ = document.getElementById("question");
+const elOpts = document.getElementById("options");
+const elExp = document.getElementById("explain");
+const elOk = document.getElementById("ok");
+const elNg = document.getElementById("ng");
+const elSt = document.getElementById("streak");
+const elT = document.getElementById("tleft");
+const elMissMode = document.getElementById("missMode");
+
+const elLevel = document.getElementById("level");
+const elTopic = document.getElementById("topic");
+const elSec = document.getElementById("sec");
+
+function save(){
+  localStorage.setItem(LS.ok, String(state.ok));
+  localStorage.setItem(LS.ng, String(state.ng));
+  localStorage.setItem(LS.streak, String(state.streak));
+  localStorage.setItem(LS.misses, JSON.stringify(state.misses));
+  localStorage.setItem(LS.missMode, state.missMode ? "1" : "0");
+  localStorage.setItem(LS.custom, JSON.stringify(state.custom));
+  localStorage.setItem(LS.settings, JSON.stringify(state.settings));
+}
+
+function renderScore(){
+  elOk.textContent = state.ok;
+  elNg.textContent = state.ng;
+  elSt.textContent = state.streak;
+  elMissMode.textContent = state.missMode ? "ON" : "OFF";
+  elT.textContent = (state.tleft==null) ? "-" : String(state.tleft);
+}
+
+function fullBank(){
+  return BASE_QUESTIONS.concat(generatedQuestions()).concat(state.custom);
+}
+
+function applyFilters(){
+  state.settings.level = elLevel.value;
+  state.settings.topic = elTopic.value;
+  state.settings.sec = Math.max(5, Math.min(60, Number(elSec.value || 20)));
+
+  const bank = fullBank();
+  let filtered = bank.map((q, idx)=>({q, id: idx}));
+
+  if (state.settings.level !== "all"){
+    const lv = Number(state.settings.level);
+    filtered = filtered.filter(x => (x.q.level || 800) === lv);
+  }
+  if (state.settings.topic !== "all"){
+    filtered = filtered.filter(x => (x.q.topic || "all") === state.settings.topic);
+  }
+  state.pool = filtered;
+
+  save();
+  renderScore();
+}
+
+function stopTimer(){
+  if (state.timer) clearInterval(state.timer);
+  state.timer = null;
+  state.tleft = null;
+}
+
+function startTimer(){
+  stopTimer();
+  state.tleft = state.settings.sec;
+  renderScore();
+  state.timer = setInterval(()=>{
+    state.tleft -= 1;
+    renderScore();
+    if (state.tleft <= 0){
+      clearInterval(state.timer);
+      state.timer = null;
+      // time-up = wrong
+      timeUp();
+    }
+  }, 1000);
+}
+
+function pickId(){
+  const poolIds = (state.missMode && state.misses.length) ? state.misses : state.pool.map(x=>x.id);
+
+  // 通常モードでもミス箱を25%で優遇（弱点潰し）
+  if (!state.missMode && state.misses.length && Math.random() < 0.25){
+    return state.misses[Math.floor(Math.random()*state.misses.length)];
+  }
+  return poolIds[Math.floor(Math.random()*poolIds.length)];
+}
+
+function loadNext(){
+  applyFilters();
+  if (!state.pool.length){
+    elQ.textContent = "フィルタに合う問題がない😭 フィルタを『全部』に戻して！";
+    elOpts.innerHTML = "";
+    stopTimer();
+    return;
+  }
+  state.answered = false;
+  elExp.style.display="none";
+  elExp.textContent="";
+
+  state.currentId = pickId();
+  const bank = fullBank();
+  const item = bank[state.currentId];
+
+  elQ.textContent = item.q;
+
+  elOpts.innerHTML = "";
+  item.choices.forEach((c, i)=>{
+    const btn = document.createElement("button");
+    btn.className = "opt";
+    btn.innerHTML = `<b>${i+1}.</b> ${c}`;
+    btn.onclick = ()=> answer(i);
+    elOpts.appendChild(btn);
+  });
+
+  // enable buttons
+  [...elOpts.querySelectorAll("button.opt")].forEach(b=>b.disabled=false);
+
+  startTimer();
+}
+
+function showExplain(force=false){
+  if (!force && elExp.style.display !== "none"){ elExp.style.display="none"; return; }
+  const item = fullBank()[state.currentId];
+  elExp.textContent = "解説： " + (item.exp || "（解説未設定）");
+  elExp.style.display = "block";
+}
+
+function markButtons(choiceIndex){
+  const item = fullBank()[state.currentId];
+  const correct = item.a;
+
+  [...elOpts.querySelectorAll("button.opt")].forEach((b,i)=>{
+    if (i === correct) b.classList.add("correct");
+    if (i === choiceIndex && i !== correct) b.classList.add("wrong");
+    b.disabled = true;
+  });
+}
+
+function answer(choiceIndex){
+  if (state.answered) return;
+  state.answered = true;
+  stopTimer();
+
+  const item = fullBank()[state.currentId];
+  const correct = item.a;
+
+  markButtons(choiceIndex);
+
+  if (choiceIndex === correct){
+    state.ok += 1;
+    state.streak += 1;
+    // ミス箱から消す
+    state.misses = state.misses.filter(id => id !== state.currentId);
+  } else {
+    state.ng += 1;
+    state.streak = 0;
+    if (!state.misses.includes(state.currentId)) state.misses.push(state.currentId);
+    showExplain(true);
+  }
+
+  save();
+  renderScore();
+}
+
+function timeUp(){
+  if (state.answered) return;
+  state.answered = true;
+
+  // mark correct only, count as wrong
+  const item = fullBank()[state.currentId];
+  const correct = item.a;
+  [...elOpts.querySelectorAll("button.opt")].forEach((b,i)=>{
+    if (i === correct) b.classList.add("correct");
+    b.disabled = true;
+  });
+
+  state.ng += 1;
+  state.streak = 0;
+  if (!state.misses.includes(state.currentId)) state.misses.push(state.currentId);
+  showExplain(true);
+
+  save();
+  renderScore();
+}
+
+document.getElementById("btnNext").onclick = loadNext;
+document.getElementById("btnExplain").onclick = ()=>showExplain(false);
+document.getElementById("btnMiss").onclick = ()=>{
+  state.missMode = !state.missMode;
+  save(); renderScore(); loadNext();
+};
+document.getElementById("btnReset").onclick = ()=>{
+  if (!confirm("スコアとミス箱をリセットする？")) return;
+  state.ok=0; state.ng=0; state.streak=0; state.misses=[];
+  save(); renderScore(); loadNext();
+};
+document.getElementById("btnApply").onclick = ()=> loadNext();
+
+// import/export
+document.getElementById("btnImport").onclick = ()=>{
+  try{
+    const txt = document.getElementById("importBox").value.trim();
+    const arr = JSON.parse(txt);
+    if (!Array.isArray(arr)) throw new Error("配列じゃない");
+    // 軽いバリデーション
+    arr.forEach(o=>{
+      if (!o.q || !Array.isArray(o.choices) || typeof o.a !== "number") throw new Error("形式ミス");
+      if (o.choices.length !== 4 && o.choices.length !== 2 && o.choices.length !== 3) throw new Error("choicesは2〜4にして");
+      // 2〜3択を4択に寄せる（空欄は入れない方がいいので、足りない場合はダミー追加）
+      while (o.choices.length < 4) o.choices.push("（ダミー）");
+      o.a = Math.max(0, Math.min(3, o.a));
+      o.level = o.level || 800;
+      o.topic = o.topic || "all";
+      o.exp = o.exp || "";
+    });
+    state.custom = state.custom.concat(arr);
+    save();
+    alert("追加できた！問題増えたよ🔥");
+    loadNext();
+  }catch(e){
+    alert("読み込み失敗😭 JSONの形チェックして！\n" + e.message);
+  }
+};
+document.getElementById("btnExport").onclick = ()=>{
+  const all = fullBank();
+  document.getElementById("exportBox").value = JSON.stringify(all, null, 2);
+};
+
+document.addEventListener("keydown",(e)=>{
+  if (e.key >= "1" && e.key <= "4"){
+    answer(Number(e.key)-1);
+  }
+  if (e.key === "Enter" || e.key.toLowerCase() === "n") loadNext();
+  if (e.key.toLowerCase() === "h") showExplain(false);
+  if (e.key.toLowerCase() === "m"){
+    state.missMode = !state.missMode; save(); renderScore(); loadNext();
+  }
+});
+
+// init settings
+elLevel.value = state.settings.level || "all";
+elTopic.value = state.settings.topic || "all";
+elSec.value = state.settings.sec || 20;
+
+applyFilters();
+renderScore();
+loadNext();
+</script>
+</body>
+</html>
